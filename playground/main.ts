@@ -1,0 +1,83 @@
+import { FloorPlanner } from '../src';
+
+const container = document.getElementById('floor-plan')!;
+const planner = new FloorPlanner(container, {
+  mode: 'edit',
+  snap: { grid: true, endpoint: true, gridSize: 10 },
+  selectableTypes: ['sofa', 'table', 'bed', 'chair'],
+});
+
+// Register furniture types
+planner.registerFurniture({ id: 'sofa', label: 'Sofa', shape: 'rectangle', defaultWidth: 80, defaultHeight: 35 });
+planner.registerFurniture({ id: 'table', label: 'Table', shape: 'rectangle', defaultWidth: 60, defaultHeight: 60 });
+planner.registerFurniture({ id: 'bed', label: 'Bed', shape: 'rectangle', defaultWidth: 90, defaultHeight: 60 });
+planner.registerFurniture({ id: 'chair', label: 'Chair', shape: 'rectangle', defaultWidth: 25, defaultHeight: 25 });
+
+// Wire toolbar buttons
+function setActiveTool(toolName: string, options?: Record<string, unknown>) {
+  planner.setTool(toolName as any, options);
+  // Update active button styling
+  document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+  const activeBtn = document.querySelector(
+    `[data-tool="${toolName}"]${options ? `[data-type="${(options as any).typeId || (options as any).type}"]` : ''}`,
+  );
+  activeBtn?.classList.add('active');
+}
+
+// Tool buttons
+document.querySelectorAll('.tool-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tool = (btn as HTMLElement).dataset.tool!;
+    const type = (btn as HTMLElement).dataset.type;
+    if (tool === 'furniture') {
+      setActiveTool(tool, { typeId: type });
+    } else if (tool === 'opening') {
+      setActiveTool(tool, { type });
+    } else {
+      setActiveTool(tool);
+    }
+  });
+});
+
+// Undo/Redo — use the public API directly
+document.getElementById('undo')?.addEventListener('click', () => {
+  planner.undo();
+});
+document.getElementById('redo')?.addEventListener('click', () => {
+  planner.redo();
+});
+
+// Mode toggle
+document.getElementById('mode-edit')?.addEventListener('click', () => {
+  planner.setMode('edit');
+  document.getElementById('mode-edit')?.classList.add('active');
+  document.getElementById('mode-view')?.classList.remove('active');
+});
+document.getElementById('mode-view')?.addEventListener('click', () => {
+  planner.setMode('view');
+  document.getElementById('mode-view')?.classList.add('active');
+  document.getElementById('mode-edit')?.classList.remove('active');
+});
+
+// Events
+planner.on('select', (data) => {
+  console.log('Selected:', data);
+});
+
+planner.on('change', () => {
+  // Auto-save to localStorage
+  try {
+    localStorage.setItem('floor-plan-data', JSON.stringify(planner.toJSON()));
+  } catch (e) { /* ignore */ }
+});
+
+// Restore from localStorage on load
+try {
+  const saved = localStorage.getItem('floor-plan-data');
+  if (saved) {
+    planner.loadJSON(JSON.parse(saved));
+  }
+} catch (e) { /* ignore */ }
+
+// Set default tool
+setActiveTool('select');

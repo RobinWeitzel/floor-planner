@@ -1,0 +1,34 @@
+{
+  "name": "floor-planner",
+  "version": "0.1.0",
+  "main": "dist/floor-planner.umd.js",
+  "module": "dist/floor-planner.mjs",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/floor-planner.mjs",
+      "require": "./dist/floor-planner.umd.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "vite playground",
+    "build": "vite build",
+    "test": "vitest",
+    "test:run": "vitest run"
+  },
+  "keywords": ["floor-plan", "floor-planner", "canvas", "2d", "editor", "architecture", "drawing"],
+  "author": "",
+  "license": "ISC",
+  "description": "Interactive 2D floor-plan editor — draw walls, place doors/windows and furniture on an HTML Canvas",
+  "sideEffects": false,
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^7.3.1",
+    "vite-plugin-dts": "^4.5.4",
+    "vitest": "^3.2.4"
+  }
+}
