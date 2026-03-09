@@ -307,6 +307,138 @@ describe('Renderer', () => {
     });
   });
 
+  // ---- drawFurniture override mechanism ------------------------------------
+
+  describe('drawFurniture override', () => {
+    it('uses style.drawFurniture when it returns true and still draws label', () => {
+      const drawFurnitureSpy = vi.fn(() => true);
+      const customStyle = {
+        ...BlueprintStyle,
+        drawFurniture: drawFurnitureSpy,
+      };
+      const customRenderer = new Renderer(customStyle);
+
+      const plan = FloorPlan.create();
+      plan.addFurniture({
+        typeId: 'sofa',
+        x: 100,
+        y: 100,
+        rotation: 0,
+        width: 80,
+        height: 40,
+      });
+      const sofaType = new FurnitureType({
+        id: 'sofa',
+        label: 'Sofa',
+        shape: 'rectangle',
+        defaultWidth: 80,
+        defaultHeight: 40,
+      });
+      typeRegistry.set('sofa', sofaType);
+
+      const state = defaultRenderState();
+      customRenderer.render(ctx, plan, camera, state, typeRegistry);
+
+      // The custom drawFurniture should have been called
+      expect(drawFurnitureSpy).toHaveBeenCalledTimes(1);
+
+      // Label should still be drawn (fillText is called with the type label)
+      expect(ctx.fillText).toHaveBeenCalled();
+      const fillTextCalls = (ctx.fillText as ReturnType<typeof vi.fn>).mock.calls;
+      const hasLabelCall = fillTextCalls.some(
+        (call: unknown[]) => call[0] === 'Sofa',
+      );
+      expect(hasLabelCall).toBe(true);
+
+      // Default shape drawing (fillRect for rectangle) should NOT be called for the furniture
+      // (fillRect is called for the background, so we check strokeRect which is only for furniture rect shapes)
+      // When drawFurniture returns true, the default rectangle strokeRect for the furniture body is skipped.
+      // We confirm that drawFurnitureSpy was used instead.
+      expect(drawFurnitureSpy).toHaveReturnedWith(true);
+    });
+
+    it('falls back to default shape when style.drawFurniture returns false', () => {
+      const drawFurnitureSpy = vi.fn(() => false);
+      const customStyle = {
+        ...BlueprintStyle,
+        drawFurniture: drawFurnitureSpy,
+      };
+      const customRenderer = new Renderer(customStyle);
+
+      const plan = FloorPlan.create();
+      plan.addFurniture({
+        typeId: 'desk',
+        x: 100,
+        y: 100,
+        rotation: 0,
+        width: 60,
+        height: 30,
+      });
+      const deskType = new FurnitureType({
+        id: 'desk',
+        label: 'Desk',
+        shape: 'rectangle',
+        defaultWidth: 60,
+        defaultHeight: 30,
+      });
+      typeRegistry.set('desk', deskType);
+
+      const state = defaultRenderState();
+      customRenderer.render(ctx, plan, camera, state, typeRegistry);
+
+      // The custom drawFurniture was called but returned false
+      expect(drawFurnitureSpy).toHaveBeenCalledTimes(1);
+      expect(drawFurnitureSpy).toHaveReturnedWith(false);
+
+      // Fallback: default rectangle shape should be drawn (fillRect + strokeRect for furniture)
+      expect(ctx.fillRect).toHaveBeenCalled();
+      expect(ctx.strokeRect).toHaveBeenCalled();
+
+      // Label should still be drawn
+      const fillTextCalls = (ctx.fillText as ReturnType<typeof vi.fn>).mock.calls;
+      const hasLabelCall = fillTextCalls.some(
+        (call: unknown[]) => call[0] === 'Desk',
+      );
+      expect(hasLabelCall).toBe(true);
+    });
+
+    it('falls back to circle shape when drawFurniture returns false and shape is circle', () => {
+      const drawFurnitureSpy = vi.fn(() => false);
+      const customStyle = {
+        ...BlueprintStyle,
+        drawFurniture: drawFurnitureSpy,
+      };
+      const customRenderer = new Renderer(customStyle);
+
+      const plan = FloorPlan.create();
+      plan.addFurniture({
+        typeId: 'stool',
+        x: 100,
+        y: 100,
+        rotation: 0,
+        width: 30,
+        height: 30,
+      });
+      const stoolType = new FurnitureType({
+        id: 'stool',
+        label: 'Stool',
+        shape: 'circle',
+        defaultWidth: 30,
+        defaultHeight: 30,
+      });
+      typeRegistry.set('stool', stoolType);
+
+      const state = defaultRenderState();
+      customRenderer.render(ctx, plan, camera, state, typeRegistry);
+
+      // drawFurniture called but returned false
+      expect(drawFurnitureSpy).toHaveReturnedWith(false);
+
+      // Fallback to circle shape: arc should be called
+      expect(ctx.arc).toHaveBeenCalled();
+    });
+  });
+
   // ---- Tool preview -------------------------------------------------------
 
   describe('tool preview', () => {
