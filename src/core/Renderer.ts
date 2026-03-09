@@ -392,6 +392,10 @@ export class Renderer {
           ctx.restore();
           continue;
         }
+        // Restore fill/stroke for fallback rendering
+        ctx.fillStyle = this.style.furnitureFill;
+        ctx.strokeStyle = this.style.furnitureStroke;
+        ctx.lineWidth = 1;
       }
 
       if (shape === 'circle') {
