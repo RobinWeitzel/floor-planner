@@ -1,5 +1,37 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { BlueprintStyle } from './DrawingStyle';
+import { FurnitureItem } from '../model/FurnitureItem';
+
+function createMockCtx(): CanvasRenderingContext2D {
+  return {
+    save: vi.fn(),
+    restore: vi.fn(),
+    beginPath: vi.fn(),
+    closePath: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    arc: vi.fn(),
+    arcTo: vi.fn(),
+    ellipse: vi.fn(),
+    fill: vi.fn(),
+    stroke: vi.fn(),
+    fillRect: vi.fn(),
+    strokeRect: vi.fn(),
+    fillText: vi.fn(),
+    setLineDash: vi.fn(),
+    translate: vi.fn(),
+    rotate: vi.fn(),
+    canvas: { width: 800, height: 600 },
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    lineCap: 'butt' as CanvasLineCap,
+    font: '',
+    textAlign: 'start' as CanvasTextAlign,
+    textBaseline: 'alphabetic' as CanvasTextBaseline,
+    globalAlpha: 1,
+  } as unknown as CanvasRenderingContext2D;
+}
 
 describe('BlueprintStyle', () => {
   it('provides all required DrawingStyle properties', () => {
@@ -27,5 +59,63 @@ describe('BlueprintStyle', () => {
 
     // Furniture drawing method
     expect(typeof style.drawFurniture).toBe('function');
+  });
+});
+
+describe('BlueprintStyle.drawFurniture', () => {
+  const knownTypes = [
+    'sofa', 'table', 'bed', 'chair', 'bathtub', 'toilet', 'sink',
+    'wardrobe', 'closet', 'bookshelf', 'cabinet', 'dresser',
+    'sideboard', 'shelf-unit', 'chest', 'utility-rack',
+  ];
+
+  for (const typeId of knownTypes) {
+    it(`handles "${typeId}" and returns true`, () => {
+      const ctx = createMockCtx();
+      const item = new FurnitureItem({
+        id: 'test-1',
+        typeId,
+        x: 50,
+        y: 50,
+        rotation: 0,
+        width: 60,
+        height: 40,
+      });
+
+      const result = BlueprintStyle.drawFurniture!(ctx, item, undefined, 30, 20);
+      expect(result).toBe(true);
+    });
+  }
+
+  it('returns false for unknown typeId', () => {
+    const ctx = createMockCtx();
+    const item = new FurnitureItem({
+      id: 'test-2',
+      typeId: 'unknown-thing',
+      x: 50,
+      y: 50,
+      rotation: 0,
+      width: 60,
+      height: 40,
+    });
+
+    const result = BlueprintStyle.drawFurniture!(ctx, item, undefined, 30, 20);
+    expect(result).toBe(false);
+  });
+
+  it('handles typeId case-insensitively', () => {
+    const ctx = createMockCtx();
+    const item = new FurnitureItem({
+      id: 'test-3',
+      typeId: 'SOFA',
+      x: 50,
+      y: 50,
+      rotation: 0,
+      width: 80,
+      height: 35,
+    });
+
+    const result = BlueprintStyle.drawFurniture!(ctx, item, undefined, 40, 17.5);
+    expect(result).toBe(true);
   });
 });
