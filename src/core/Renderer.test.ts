@@ -8,6 +8,7 @@ import type { RenderState } from './Renderer';
 import { Camera } from './Camera';
 import { FloorPlan } from '../model/FloorPlan';
 import { FurnitureType } from '../model/FurnitureType';
+import { BlueprintStyle } from './DrawingStyle';
 
 /** Create a mock CanvasRenderingContext2D with vi.fn() for all used methods. */
 function createMockCtx(): CanvasRenderingContext2D {
@@ -81,6 +82,16 @@ describe('Renderer', () => {
     expect(renderer).toBeInstanceOf(Renderer);
   });
 
+  it('accepts a DrawingStyle in constructor', () => {
+    const styledRenderer = new Renderer(BlueprintStyle);
+    expect(styledRenderer).toBeInstanceOf(Renderer);
+  });
+
+  it('uses default BlueprintStyle when no style provided', () => {
+    const defaultRenderer = new Renderer();
+    expect(defaultRenderer).toBeInstanceOf(Renderer);
+  });
+
   // ---- Empty plan ---------------------------------------------------------
 
   it('renders an empty plan without errors', () => {
@@ -95,17 +106,19 @@ describe('Renderer', () => {
   // ---- Grid ---------------------------------------------------------------
 
   describe('grid', () => {
-    it('draws grid dots when showGrid is true', () => {
+    it('draws grid lines when showGrid is true (default BlueprintStyle uses lines)', () => {
       const plan = FloorPlan.create();
       const state = defaultRenderState({ showGrid: true });
 
       renderer.render(ctx, plan, camera, state, typeRegistry);
 
-      // Grid dots are drawn using ctx.arc
-      expect(ctx.arc).toHaveBeenCalled();
+      // Line grid draws using moveTo/lineTo/stroke
+      expect(ctx.moveTo).toHaveBeenCalled();
+      expect(ctx.lineTo).toHaveBeenCalled();
+      expect(ctx.stroke).toHaveBeenCalled();
     });
 
-    it('does not draw grid dots when showGrid is false', () => {
+    it('does not draw grid when showGrid is false', () => {
       const plan = FloorPlan.create();
       const state = defaultRenderState({ showGrid: false });
 
@@ -113,6 +126,18 @@ describe('Renderer', () => {
 
       // No arc calls when grid is disabled (no furniture or other arc sources)
       expect(ctx.arc).not.toHaveBeenCalled();
+    });
+
+    it('draws dot grid when style.gridType is dots', () => {
+      const dotStyle = { ...BlueprintStyle, gridType: 'dots' as const };
+      const dotRenderer = new Renderer(dotStyle);
+      const plan = FloorPlan.create();
+      const state = defaultRenderState({ showGrid: true });
+
+      dotRenderer.render(ctx, plan, camera, state, typeRegistry);
+
+      // Dot grid uses ctx.arc
+      expect(ctx.arc).toHaveBeenCalled();
     });
   });
 
@@ -259,21 +284,21 @@ describe('Renderer', () => {
     it('draws ellipse furniture with ellipse', () => {
       const plan = FloorPlan.create();
       plan.addFurniture({
-        typeId: 'table',
+        typeId: 'oval-table',
         x: 100,
         y: 100,
         rotation: 0,
         width: 80,
         height: 50,
       });
-      const tableType = new FurnitureType({
-        id: 'table',
-        label: 'Table',
+      const ovalTableType = new FurnitureType({
+        id: 'oval-table',
+        label: 'Oval Table',
         shape: 'ellipse',
         defaultWidth: 80,
         defaultHeight: 50,
       });
-      typeRegistry.set('table', tableType);
+      typeRegistry.set('oval-table', ovalTableType);
 
       const state = defaultRenderState();
       renderer.render(ctx, plan, camera, state, typeRegistry);

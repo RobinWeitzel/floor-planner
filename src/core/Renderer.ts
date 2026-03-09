@@ -9,20 +9,7 @@ import type { Opening } from '../model/Opening';
 import type { FurnitureItem } from '../model/FurnitureItem';
 import type { FurnitureType } from '../model/FurnitureType';
 import type { FurnitureTypeConfig } from '../api/types';
-
-// ---- Theme constants -------------------------------------------------------
-
-const THEME = {
-  background: '#FFFFFF',
-  wall: '#1A1A1A',
-  furnitureFill: '#E8E8E8',
-  furnitureStroke: '#666666',
-  furnitureLabel: '#333333',
-  grid: '#DDDDDD',
-  selection: '#2196F3',
-  selectionGlow: 'rgba(33, 150, 243, 0.3)',
-  preview: 'rgba(100, 100, 100, 0.5)',
-};
+import { BlueprintStyle, type DrawingStyle } from './DrawingStyle';
 
 // ---- Public types ----------------------------------------------------------
 
@@ -44,6 +31,12 @@ export interface RenderState {
 // ---- Renderer class --------------------------------------------------------
 
 export class Renderer {
+  private readonly style: DrawingStyle;
+
+  constructor(style?: DrawingStyle) {
+    this.style = style ?? BlueprintStyle;
+  }
+
   /**
    * Main render entry point.
    *
@@ -66,7 +59,7 @@ export class Renderer {
     // Clear background
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = THEME.background;
+    ctx.fillStyle = this.style.background;
     ctx.fillRect(0, 0, canvasWidth, canvasHeight);
     ctx.restore();
 
@@ -148,7 +141,9 @@ export class Renderer {
   // ---- Private drawing methods ---------------------------------------------
 
   /**
-   * Draw dots at grid intervals within the visible viewport.
+   * Draw grid at intervals within the visible viewport.
+   * Supports two modes: crosshatch lines (when style.gridType === 'lines')
+   * or dot grid (legacy).
    */
   private drawGrid(
     ctx: CanvasRenderingContext2D,
@@ -168,13 +163,49 @@ export class Renderer {
     const endX = Math.ceil(bottomRight.x / gridSize) * gridSize;
     const endY = Math.ceil(bottomRight.y / gridSize) * gridSize;
 
-    ctx.fillStyle = THEME.grid;
+    if (this.style.gridType === 'lines') {
+      const majorInterval = gridSize * 5;
 
-    for (let x = startX; x <= endX; x += gridSize) {
+      // Minor grid lines
+      ctx.strokeStyle = this.style.grid;
+      ctx.lineWidth = 1 / camera.zoom;
+      ctx.beginPath();
+      for (let x = startX; x <= endX; x += gridSize) {
+        if (x % majorInterval === 0) continue;
+        ctx.moveTo(x, startY);
+        ctx.lineTo(x, endY);
+      }
       for (let y = startY; y <= endY; y += gridSize) {
-        ctx.beginPath();
-        ctx.arc(x, y, 1.5 / camera.zoom, 0, Math.PI * 2);
-        ctx.fill();
+        if (y % majorInterval === 0) continue;
+        ctx.moveTo(startX, y);
+        ctx.lineTo(endX, y);
+      }
+      ctx.stroke();
+
+      // Major grid lines
+      ctx.strokeStyle = this.style.gridMajor;
+      ctx.lineWidth = 1 / camera.zoom;
+      ctx.beginPath();
+      const majorStartX = Math.floor(topLeft.x / majorInterval) * majorInterval;
+      const majorStartY = Math.floor(topLeft.y / majorInterval) * majorInterval;
+      for (let x = majorStartX; x <= endX; x += majorInterval) {
+        ctx.moveTo(x, startY);
+        ctx.lineTo(x, endY);
+      }
+      for (let y = majorStartY; y <= endY; y += majorInterval) {
+        ctx.moveTo(startX, y);
+        ctx.lineTo(endX, y);
+      }
+      ctx.stroke();
+    } else {
+      // Dot grid (legacy)
+      ctx.fillStyle = this.style.grid;
+      for (let x = startX; x <= endX; x += gridSize) {
+        for (let y = startY; y <= endY; y += gridSize) {
+          ctx.beginPath();
+          ctx.arc(x, y, 1.5 / camera.zoom, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
   }
@@ -187,9 +218,9 @@ export class Renderer {
       const wd = wall.toData();
       ctx.save();
       ctx.beginPath();
-      ctx.strokeStyle = THEME.wall;
+      ctx.strokeStyle = this.style.wall;
       ctx.lineWidth = wd.thickness || 8;
-      ctx.lineCap = 'round';
+      ctx.lineCap = this.style.wallLineCap;
       ctx.moveTo(wd.x1, wd.y1);
       ctx.lineTo(wd.x2, wd.y2);
       ctx.stroke();
@@ -230,8 +261,8 @@ export class Renderer {
       ctx.save();
 
       if (od.type === 'door') {
-        // Clear a gap in the wall (draw white rectangle over wall)
-        ctx.fillStyle = THEME.background;
+        // Clear a gap in the wall (draw rectangle over wall using opening clear color)
+        ctx.fillStyle = this.style.openingClear;
         ctx.beginPath();
         ctx.moveTo(
           pos.x - nx * halfWidth - px * thickness,
@@ -256,7 +287,7 @@ export class Renderer {
         const direction = od.direction ?? 1;
         const startAngle = Math.atan2(ny, nx);
         ctx.beginPath();
-        ctx.strokeStyle = THEME.wall;
+        ctx.strokeStyle = this.style.wall;
         ctx.lineWidth = 1;
         ctx.arc(
           pos.x - nx * halfWidth,
@@ -268,7 +299,7 @@ export class Renderer {
         ctx.stroke();
       } else {
         // Window: clear gap and draw two parallel lines
-        ctx.fillStyle = THEME.background;
+        ctx.fillStyle = this.style.openingClear;
         ctx.beginPath();
         ctx.moveTo(
           pos.x - nx * halfWidth - px * thickness,
@@ -292,7 +323,7 @@ export class Renderer {
         // Two parallel lines across the opening
         const offset = thickness * 0.3;
         ctx.beginPath();
-        ctx.strokeStyle = THEME.wall;
+        ctx.strokeStyle = this.style.wall;
         ctx.lineWidth = 1.5;
         ctx.moveTo(
           pos.x - nx * halfWidth + px * offset,
@@ -338,12 +369,30 @@ export class Renderer {
       ctx.translate(fd.x, fd.y);
       ctx.rotate(fd.rotation);
 
-      ctx.fillStyle = THEME.furnitureFill;
-      ctx.strokeStyle = THEME.furnitureStroke;
+      ctx.fillStyle = this.style.furnitureFill;
+      ctx.strokeStyle = this.style.furnitureStroke;
       ctx.lineWidth = 1;
 
       const halfW = fd.width / 2;
       const halfH = fd.height / 2;
+
+      // Try style-specific furniture drawing first
+      if (this.style.drawFurniture) {
+        ctx.fillStyle = this.style.furnitureStroke; // fill uses stroke color for silhouette fills
+        ctx.strokeStyle = this.style.furnitureStroke;
+        ctx.lineWidth = 1;
+        const handled = this.style.drawFurniture(ctx, item, furnitureType, halfW, halfH);
+        if (handled) {
+          // Draw label
+          ctx.fillStyle = this.style.furnitureLabel;
+          ctx.font = '10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, 0, 0);
+          ctx.restore();
+          continue;
+        }
+      }
 
       if (shape === 'circle') {
         const radius = Math.min(halfW, halfH);
@@ -363,7 +412,7 @@ export class Renderer {
       }
 
       // Centered label
-      ctx.fillStyle = THEME.furnitureLabel;
+      ctx.fillStyle = this.style.furnitureLabel;
       ctx.font = '10px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -393,7 +442,7 @@ export class Renderer {
 
     if (mode === 'edit') {
       // Dashed selection border
-      ctx.strokeStyle = THEME.selection;
+      ctx.strokeStyle = this.style.selection;
       ctx.lineWidth = 1.5;
       ctx.setLineDash([6, 3]);
       ctx.strokeRect(-halfW - 4, -halfH - 4, fd.width + 8, fd.height + 8);
@@ -407,7 +456,7 @@ export class Renderer {
         { x: halfW, y: halfH },
         { x: -halfW, y: halfH },
       ];
-      ctx.fillStyle = THEME.selection;
+      ctx.fillStyle = this.style.selection;
       for (const corner of corners) {
         ctx.fillRect(
           corner.x - handleSize / 2,
@@ -419,7 +468,7 @@ export class Renderer {
 
       // Rotation handle above
       ctx.beginPath();
-      ctx.strokeStyle = THEME.selection;
+      ctx.strokeStyle = this.style.selection;
       ctx.lineWidth = 1;
       ctx.setLineDash([]);
       ctx.moveTo(0, -halfH - 4);
@@ -427,14 +476,14 @@ export class Renderer {
       ctx.stroke();
       ctx.beginPath();
       ctx.arc(0, -halfH - 20, 4, 0, Math.PI * 2);
-      ctx.fillStyle = THEME.selection;
+      ctx.fillStyle = this.style.selection;
       ctx.fill();
     } else {
       // View mode: glow (manual multi-stroke for consistent rendering)
-      ctx.strokeStyle = THEME.selectionGlow;
+      ctx.strokeStyle = this.style.selectionGlow;
       ctx.lineWidth = 8;
       ctx.strokeRect(-halfW - 2, -halfH - 2, fd.width + 4, fd.height + 4);
-      ctx.strokeStyle = THEME.selection;
+      ctx.strokeStyle = this.style.selection;
       ctx.lineWidth = 2;
       ctx.strokeRect(-halfW - 2, -halfH - 2, fd.width + 4, fd.height + 4);
     }
@@ -451,7 +500,7 @@ export class Renderer {
   ): void {
     const wd = wall.toData();
     ctx.save();
-    ctx.strokeStyle = THEME.selection;
+    ctx.strokeStyle = this.style.selection;
     ctx.lineWidth = (wd.thickness || 8) + 4;
     ctx.lineCap = 'round';
     ctx.globalAlpha = 0.4;
@@ -463,7 +512,7 @@ export class Renderer {
 
     // Endpoint handles
     const handleSize = 6;
-    ctx.fillStyle = THEME.selection;
+    ctx.fillStyle = this.style.selection;
     ctx.fillRect(wd.x1 - handleSize / 2, wd.y1 - handleSize / 2, handleSize, handleSize);
     ctx.fillRect(wd.x2 - handleSize / 2, wd.y2 - handleSize / 2, handleSize, handleSize);
     ctx.restore();
@@ -480,7 +529,7 @@ export class Renderer {
     const pos = opening.getWorldPosition(parentWall);
     const od = opening.toData();
     ctx.save();
-    ctx.strokeStyle = THEME.selection;
+    ctx.strokeStyle = this.style.selection;
     ctx.lineWidth = 2;
     ctx.setLineDash([4, 3]);
     ctx.beginPath();
@@ -506,7 +555,7 @@ export class Renderer {
     ctx.translate(fd.x, fd.y);
     ctx.rotate(fd.rotation);
 
-    ctx.strokeStyle = THEME.selection;
+    ctx.strokeStyle = this.style.selection;
     ctx.lineWidth = 1;
     ctx.globalAlpha = 0.5;
     ctx.strokeRect(-halfW - 2, -halfH - 2, fd.width + 4, fd.height + 4);
@@ -532,7 +581,7 @@ export class Renderer {
         y2: number;
         snapPoint?: { x: number; y: number };
       };
-      ctx.strokeStyle = THEME.preview;
+      ctx.strokeStyle = this.style.preview;
       ctx.lineWidth = 4;
       ctx.setLineDash([8, 4]);
       ctx.beginPath();
@@ -543,7 +592,7 @@ export class Renderer {
 
       // Snap indicator
       if (data.snapPoint) {
-        ctx.fillStyle = THEME.selection;
+        ctx.fillStyle = this.style.selection;
         ctx.beginPath();
         ctx.arc(data.snapPoint.x, data.snapPoint.y, 4, 0, Math.PI * 2);
         ctx.fill();
@@ -556,7 +605,7 @@ export class Renderer {
         height: number;
         shape?: string;
       };
-      ctx.strokeStyle = THEME.preview;
+      ctx.strokeStyle = this.style.preview;
       ctx.lineWidth = 1.5;
       ctx.setLineDash([6, 3]);
 
@@ -595,7 +644,7 @@ export class Renderer {
         width: number;
         openingType?: 'door' | 'window';
       };
-      ctx.strokeStyle = THEME.preview;
+      ctx.strokeStyle = this.style.preview;
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
