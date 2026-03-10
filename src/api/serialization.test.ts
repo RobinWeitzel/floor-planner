@@ -136,4 +136,22 @@ describe('serialization', () => {
       createdAt: '2025-01-01',
     });
   });
+
+  it('furniture name survives round-trip', () => {
+    const plan = FloorPlan.create();
+    plan.addFurniture({
+      typeId: 'table',
+      x: 100,
+      y: 100,
+      rotation: 0,
+      width: 80,
+      height: 60,
+      name: 'Kitchen Table',
+    });
+
+    const data = serialize(plan);
+    const restored = deserialize(data);
+
+    expect(restored.getFurniture()[0].toData().name).toBe('Kitchen Table');
+  });
 });
