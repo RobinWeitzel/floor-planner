@@ -4,7 +4,7 @@ const container = document.getElementById('floor-plan')!;
 const planner = new FloorPlanner(container, {
   mode: 'edit',
   snap: { grid: true, endpoint: true, gridSize: 10 },
-  selectableTypes: ['sofa', 'table', 'bed', 'chair', 'wardrobe', 'bookshelf', 'cabinet', 'dresser', 'sideboard', 'shelf-unit', 'chest', 'utility-rack'],
+  selectableTypes: ['sofa', 'table', 'bed', 'chair', 'wardrobe', 'dresser', 'shelf-unit'],
 });
 
 // Register furniture types
@@ -15,13 +15,8 @@ planner.registerFurniture({ id: 'chair', label: 'Chair', shape: 'rectangle', def
 
 // Storage furniture
 planner.registerFurniture({ id: 'wardrobe', label: 'Wardrobe', shape: 'rectangle', defaultWidth: 60, defaultHeight: 90 });
-planner.registerFurniture({ id: 'bookshelf', label: 'Bookshelf', shape: 'rectangle', defaultWidth: 80, defaultHeight: 30 });
-planner.registerFurniture({ id: 'cabinet', label: 'Cabinet', shape: 'rectangle', defaultWidth: 50, defaultHeight: 40 });
 planner.registerFurniture({ id: 'dresser', label: 'Dresser', shape: 'rectangle', defaultWidth: 60, defaultHeight: 45 });
-planner.registerFurniture({ id: 'sideboard', label: 'Sideboard', shape: 'rectangle', defaultWidth: 100, defaultHeight: 35 });
 planner.registerFurniture({ id: 'shelf-unit', label: 'Shelf Unit', shape: 'rectangle', defaultWidth: 70, defaultHeight: 30 });
-planner.registerFurniture({ id: 'chest', label: 'Chest', shape: 'rectangle', defaultWidth: 50, defaultHeight: 35 });
-planner.registerFurniture({ id: 'utility-rack', label: 'Utility Rack', shape: 'rectangle', defaultWidth: 90, defaultHeight: 40 });
 
 // Wire toolbar buttons
 function setActiveTool(toolName: string, options?: Record<string, unknown>) {
