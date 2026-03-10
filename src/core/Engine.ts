@@ -76,6 +76,7 @@ export class Engine {
   // State
   private currentMode: FloorPlannerMode;
   private dirty = true;
+  private renameInput: HTMLInputElement | null = null;
   private animFrameId: number | null = null;
 
   // Cleanup
@@ -86,6 +87,7 @@ export class Engine {
   private readonly boundOnKeyDown: (e: KeyboardEvent) => void;
   private readonly boundOnWheel: (e: WheelEvent) => void;
   private readonly boundOnContextMenu: (e: Event) => void;
+  private readonly boundOnDoubleClick: (e: MouseEvent) => void;
 
   private readonly options: ResolvedOptions;
 
@@ -191,6 +193,7 @@ export class Engine {
     this.boundOnKeyDown = (e: KeyboardEvent) => this.handleKeyDown(e);
     this.boundOnWheel = (e: WheelEvent) => this.handleWheel(e);
     this.boundOnContextMenu = (e: Event) => e.preventDefault();
+    this.boundOnDoubleClick = (e: MouseEvent) => this.handleDoubleClick(e);
 
     this.canvas.addEventListener('mousedown', this.boundOnMouseDown);
     this.canvas.addEventListener('mousemove', this.boundOnMouseMove);
@@ -198,6 +201,7 @@ export class Engine {
     this.canvas.addEventListener('keydown', this.boundOnKeyDown);
     this.canvas.addEventListener('wheel', this.boundOnWheel, { passive: false });
     this.canvas.addEventListener('contextmenu', this.boundOnContextMenu);
+    this.canvas.addEventListener('dblclick', this.boundOnDoubleClick);
 
     // Focus canvas on click
     this.canvas.addEventListener('mousedown', () => this.canvas.focus());
@@ -347,6 +351,7 @@ export class Engine {
     this.canvas.removeEventListener('keydown', this.boundOnKeyDown);
     this.canvas.removeEventListener('wheel', this.boundOnWheel);
     this.canvas.removeEventListener('contextmenu', this.boundOnContextMenu);
+    this.canvas.removeEventListener('dblclick', this.boundOnDoubleClick);
 
     // Disconnect resize observer
     this.resizeObserver.disconnect();
@@ -407,6 +412,115 @@ export class Engine {
     const factor = e.deltaY > 0 ? 0.9 : 1.1;
     this.camera.zoomAt(factor, { x: e.offsetX, y: e.offsetY });
     this.dirty = true;
+  }
+
+  // ---- Double-click rename ------------------------------------------------
+
+  private handleDoubleClick(e: MouseEvent): void {
+    // Only in edit mode
+    if (this.currentMode !== 'edit') return;
+
+    // Only when select tool is active with furniture selected
+    const selectedId = this.selectTool.getSelectedId();
+    const selectedType = this.selectTool.getSelectedType();
+    if (!selectedId || selectedType !== 'furniture') return;
+
+    // Verify the double-click is on the selected furniture
+    const worldPoint = this.getWorldPoint(e);
+    const hit = this.hitTester.hitTestFurniture(worldPoint);
+    if (!hit || hit.toData().id !== selectedId) return;
+
+    // Don't open a second input if one is already active
+    if (this.renameInput) return;
+
+    const fd = hit.toData();
+    this.showRenameInput(fd.id, fd.name ?? '', fd.x, fd.y, fd.width);
+  }
+
+  private showRenameInput(
+    furnitureId: string,
+    currentName: string,
+    worldX: number,
+    worldY: number,
+    worldWidth: number,
+  ): void {
+    const screenPos = this.camera.worldToScreen({ x: worldX, y: worldY });
+    const screenWidth = worldWidth * this.camera.zoom;
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = currentName;
+
+    // Position over the furniture center
+    const inputWidth = Math.max(screenWidth, 80);
+    const inputHeight = 20;
+    input.style.position = 'absolute';
+    input.style.left = `${screenPos.x - inputWidth / 2}px`;
+    input.style.top = `${screenPos.y - inputHeight / 2}px`;
+    input.style.width = `${inputWidth}px`;
+    input.style.height = `${inputHeight}px`;
+    input.style.background = 'rgba(0, 0, 0, 0.7)';
+    input.style.color = '#FFFFFF';
+    input.style.border = '1px solid #FFD700';
+    input.style.borderRadius = '2px';
+    input.style.textAlign = 'center';
+    input.style.fontSize = '12px';
+    input.style.fontFamily = 'sans-serif';
+    input.style.outline = 'none';
+    input.style.padding = '0 4px';
+    input.style.boxSizing = 'border-box';
+    input.style.zIndex = '1000';
+
+    this.container.style.position = this.container.style.position || 'relative';
+    this.container.appendChild(input);
+    this.renameInput = input;
+
+    input.focus();
+    input.select();
+
+    const commit = () => {
+      if (!this.renameInput) return;
+      const value = input.value.trim();
+      const name = value === '' ? undefined : value;
+      this.plan.updateFurniture(furnitureId, { name });
+      this.history.push(this.plan.toData());
+      this.eventBus.emit('change', { plan: this.plan.toData() });
+      this.dirty = true;
+      cleanup();
+    };
+
+    const cancel = () => {
+      cleanup();
+      this.dirty = true;
+    };
+
+    const cleanup = () => {
+      if (this.renameInput) {
+        this.renameInput.remove();
+        this.renameInput = null;
+      }
+    };
+
+    input.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commit();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        cancel();
+      }
+      // Stop propagation so tool shortcuts don't fire while typing
+      e.stopPropagation();
+    });
+
+    input.addEventListener('blur', () => {
+      // Small timeout to allow Escape keydown to fire before blur
+      setTimeout(() => {
+        if (this.renameInput) {
+          commit();
+        }
+      }, 0);
+    });
   }
 
   // ---- Coordinate conversion ----------------------------------------------
