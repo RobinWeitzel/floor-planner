@@ -92,26 +92,11 @@ export const BlueprintStyle: DrawingStyle = {
       case 'closet':
         drawWardrobe(ctx, halfW, halfH);
         return true;
-      case 'bookshelf':
-        drawBookshelf(ctx, halfW, halfH);
-        return true;
-      case 'cabinet':
-        drawCabinet(ctx, halfW, halfH);
-        return true;
       case 'dresser':
         drawDresser(ctx, halfW, halfH);
         return true;
-      case 'sideboard':
-        drawSideboard(ctx, halfW, halfH);
-        return true;
       case 'shelf-unit':
         drawShelfUnit(ctx, halfW, halfH);
-        return true;
-      case 'chest':
-        drawChest(ctx, halfW, halfH);
-        return true;
-      case 'utility-rack':
-        drawUtilityRack(ctx, halfW, halfH);
         return true;
       default:
         return false;
@@ -229,38 +214,6 @@ function drawWardrobe(ctx: CanvasRenderingContext2D, hw: number, hh: number): vo
   ctx.stroke();
 }
 
-function drawBookshelf(ctx: CanvasRenderingContext2D, hw: number, hh: number): void {
-  // Outer rectangle
-  ctx.strokeRect(-hw, -hh, hw * 2, hh * 2);
-  // 4 horizontal shelf lines
-  const shelves = 4;
-  for (let i = 1; i <= shelves; i++) {
-    const y = -hh + ((hh * 2) / (shelves + 1)) * i;
-    ctx.beginPath();
-    ctx.moveTo(-hw, y);
-    ctx.lineTo(hw, y);
-    ctx.stroke();
-  }
-}
-
-function drawCabinet(ctx: CanvasRenderingContext2D, hw: number, hh: number): void {
-  // Outer rectangle
-  ctx.strokeRect(-hw, -hh, hw * 2, hh * 2);
-  // Double door lines (vertical split)
-  ctx.beginPath();
-  ctx.moveTo(0, -hh);
-  ctx.lineTo(0, hh);
-  ctx.stroke();
-  // Handle dots
-  const handleR = Math.min(hw, hh) * 0.06;
-  ctx.beginPath();
-  ctx.arc(-hw * 0.2, 0, handleR, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(hw * 0.2, 0, handleR, 0, Math.PI * 2);
-  ctx.fill();
-}
-
 function drawDresser(ctx: CanvasRenderingContext2D, hw: number, hh: number): void {
   // Outer rectangle
   ctx.strokeRect(-hw, -hh, hw * 2, hh * 2);
@@ -285,27 +238,6 @@ function drawDresser(ctx: CanvasRenderingContext2D, hw: number, hh: number): voi
   }
 }
 
-function drawSideboard(ctx: CanvasRenderingContext2D, hw: number, hh: number): void {
-  // Outer rectangle
-  ctx.strokeRect(-hw, -hh, hw * 2, hh * 2);
-  // 2 vertical section dividers (3 sections)
-  for (let i = 1; i <= 2; i++) {
-    const x = -hw + ((hw * 2) / 3) * i;
-    ctx.beginPath();
-    ctx.moveTo(x, -hh);
-    ctx.lineTo(x, hh);
-    ctx.stroke();
-  }
-  // Handle dot in each section
-  const handleR = Math.min(hw, hh) * 0.06;
-  for (let i = 0; i < 3; i++) {
-    const cx = -hw + ((hw * 2) / 3) * i + (hw * 2) / 3 / 2;
-    ctx.beginPath();
-    ctx.arc(cx, 0, handleR, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
 function drawShelfUnit(ctx: CanvasRenderingContext2D, hw: number, hh: number): void {
   // Outer rectangle — thinner stroke on front (bottom) edge
   // Draw three sides at normal weight
@@ -326,42 +258,6 @@ function drawShelfUnit(ctx: CanvasRenderingContext2D, hw: number, hh: number): v
   // 3 horizontal shelf lines
   for (let i = 1; i <= 3; i++) {
     const y = -hh + ((hh * 2) / 4) * i;
-    ctx.beginPath();
-    ctx.moveTo(-hw, y);
-    ctx.lineTo(hw, y);
-    ctx.stroke();
-  }
-}
-
-function drawChest(ctx: CanvasRenderingContext2D, hw: number, hh: number): void {
-  // Outer rectangle
-  ctx.strokeRect(-hw, -hh, hw * 2, hh * 2);
-  // Lid line near top
-  const lidY = -hh + hh * 0.3;
-  ctx.beginPath();
-  ctx.moveTo(-hw, lidY);
-  ctx.lineTo(hw, lidY);
-  ctx.stroke();
-  // Two handle marks on the lid
-  const handleLen = hw * 0.2;
-  const handleY = (-hh + lidY) / 2;
-  ctx.beginPath();
-  ctx.moveTo(-handleLen, handleY);
-  ctx.lineTo(handleLen, handleY);
-  ctx.stroke();
-}
-
-function drawUtilityRack(ctx: CanvasRenderingContext2D, hw: number, hh: number): void {
-  // Double-line vertical side posts
-  const postWidth = hw * 0.1;
-  // Left post
-  ctx.strokeRect(-hw, -hh, postWidth, hh * 2);
-  // Right post
-  ctx.strokeRect(hw - postWidth, -hh, postWidth, hh * 2);
-  // 5 horizontal shelf lines (between posts)
-  const shelves = 5;
-  for (let i = 0; i <= shelves; i++) {
-    const y = -hh + ((hh * 2) / shelves) * i;
     ctx.beginPath();
     ctx.moveTo(-hw, y);
     ctx.lineTo(hw, y);

@@ -65,8 +65,7 @@ describe('BlueprintStyle', () => {
 describe('BlueprintStyle.drawFurniture', () => {
   const knownTypes = [
     'sofa', 'table', 'bed', 'chair', 'bathtub', 'toilet', 'sink',
-    'wardrobe', 'closet', 'bookshelf', 'cabinet', 'dresser',
-    'sideboard', 'shelf-unit', 'chest', 'utility-rack',
+    'wardrobe', 'closet', 'dresser', 'shelf-unit',
   ];
 
   for (const typeId of knownTypes) {
