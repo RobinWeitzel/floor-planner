@@ -10,6 +10,7 @@ import type { FurnitureItem } from '../model/FurnitureItem';
 import type { FurnitureType } from '../model/FurnitureType';
 import type { FurnitureTypeConfig } from '../api/types';
 import { BlueprintStyle, type DrawingStyle } from './DrawingStyle';
+import { buildWallChains } from './wallChains';
 
 // ---- Public types ----------------------------------------------------------
 
@@ -214,15 +215,31 @@ export class Renderer {
    * Draw walls as thick lines from (x1,y1) to (x2,y2).
    */
   private drawWalls(ctx: CanvasRenderingContext2D, walls: Wall[]): void {
-    for (const wall of walls) {
-      const wd = wall.toData();
+    if (walls.length === 0) return;
+
+    const segments = walls.map(w => {
+      const wd = w.toData();
+      return { id: wd.id, x1: wd.x1, y1: wd.y1, x2: wd.x2, y2: wd.y2, thickness: wd.thickness || 8 };
+    });
+
+    const chains = buildWallChains(segments);
+
+    for (const chain of chains) {
       ctx.save();
       ctx.beginPath();
       ctx.strokeStyle = this.style.wall;
-      ctx.lineWidth = wd.thickness || 8;
+      ctx.lineWidth = chain.thickness;
       ctx.lineCap = this.style.wallLineCap;
-      ctx.moveTo(wd.x1, wd.y1);
-      ctx.lineTo(wd.x2, wd.y2);
+      ctx.lineJoin = 'miter';
+
+      const pts = chain.points;
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) {
+        ctx.lineTo(pts[i].x, pts[i].y);
+      }
+      if (chain.closed) {
+        ctx.closePath();
+      }
       ctx.stroke();
       ctx.restore();
     }
