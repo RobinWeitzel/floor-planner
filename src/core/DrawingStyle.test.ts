@@ -124,6 +124,22 @@ describe('BlueprintStyle.drawFurniture', () => {
     expect(ctx.fill).toHaveBeenCalled();
   });
 
+  it('drawDresser renders top-down silhouette with front-edge handle dots', () => {
+    const ctx = createMockCtx();
+    const item = new FurnitureItem({
+      id: 'd-1', typeId: 'dresser', x: 50, y: 50, rotation: 0, width: 60, height: 45,
+    });
+
+    BlueprintStyle.drawFurniture!(ctx, item, undefined, 30, 22.5);
+
+    // Should draw outer rectangle
+    expect(ctx.strokeRect).toHaveBeenCalledWith(-30, -22.5, 60, 45);
+    // Should have 3 handle dots (arc+fill calls) along front edge
+    // No horizontal drawer lines (no moveTo/lineTo spanning full width)
+    expect(ctx.arc).toHaveBeenCalledTimes(3);
+    expect(ctx.fill).toHaveBeenCalledTimes(3);
+  });
+
   it('handles typeId case-insensitively', () => {
     const ctx = createMockCtx();
     const item = new FurnitureItem({

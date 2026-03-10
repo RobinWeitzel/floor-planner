@@ -216,25 +216,15 @@ function drawWardrobe(ctx: CanvasRenderingContext2D, hw: number, hh: number): vo
 }
 
 function drawDresser(ctx: CanvasRenderingContext2D, hw: number, hh: number): void {
-  // Outer rectangle
+  // Outer rectangle (top surface)
   ctx.strokeRect(-hw, -hh, hw * 2, hh * 2);
-  // 4 horizontal drawer lines
-  const drawers = 4;
-  for (let i = 1; i <= drawers; i++) {
-    const y = -hh + ((hh * 2) / (drawers + 1)) * i;
+  // 3 evenly-spaced handle dots along front (bottom) edge
+  const handleR = Math.min(hw, hh) * 0.05;
+  const handleY = hh - hh * 0.15;
+  for (let i = 0; i < 3; i++) {
+    const cx = -hw + (hw * 2) / 4 * (i + 1);
     ctx.beginPath();
-    ctx.moveTo(-hw, y);
-    ctx.lineTo(hw, y);
-    ctx.stroke();
-  }
-  // Handle dots centered in each drawer section
-  const handleR = Math.min(hw, hh) * 0.04;
-  for (let i = 0; i <= drawers; i++) {
-    const sectionTop = -hh + ((hh * 2) / (drawers + 1)) * i;
-    const sectionBottom = -hh + ((hh * 2) / (drawers + 1)) * (i + 1);
-    const cy = (sectionTop + sectionBottom) / 2;
-    ctx.beginPath();
-    ctx.arc(0, cy, handleR, 0, Math.PI * 2);
+    ctx.arc(cx, handleY, handleR, 0, Math.PI * 2);
     ctx.fill();
   }
 }
