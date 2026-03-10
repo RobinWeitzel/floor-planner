@@ -380,7 +380,7 @@ export class Renderer {
       const fd = item.toData();
       const furnitureType = typeRegistry.get(fd.typeId);
       const shape: FurnitureTypeConfig['shape'] = furnitureType?.shape ?? 'rectangle';
-      const label = fd.name || (furnitureType?.label ?? fd.typeId);
+      const label = fd.name?.trim() || (furnitureType?.label ?? fd.typeId);
 
       ctx.save();
       ctx.translate(fd.x, fd.y);

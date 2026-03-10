@@ -338,6 +338,12 @@ export class Engine {
   }
 
   destroy(): void {
+    // Clean up any active rename input
+    if (this.renameInput) {
+      this.renameInput.remove();
+      this.renameInput = null;
+    }
+
     // Stop render loop
     if (this.animFrameId !== null) {
       cancelAnimationFrame(this.animFrameId);

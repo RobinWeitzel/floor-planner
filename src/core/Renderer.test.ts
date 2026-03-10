@@ -398,6 +398,36 @@ describe('Renderer', () => {
       );
       expect(hasLabelCall).toBe(true);
     });
+
+    it('falls back to type label when name is whitespace only', () => {
+      const plan = FloorPlan.create();
+      plan.addFurniture({
+        typeId: 'desk',
+        x: 100,
+        y: 100,
+        rotation: 0,
+        width: 60,
+        height: 30,
+        name: '   ',
+      });
+      const deskType = new FurnitureType({
+        id: 'desk',
+        label: 'Desk',
+        shape: 'rectangle',
+        defaultWidth: 60,
+        defaultHeight: 30,
+      });
+      typeRegistry.set('desk', deskType);
+
+      const state = defaultRenderState();
+      renderer.render(ctx, plan, camera, state, typeRegistry);
+
+      const fillTextCalls = (ctx.fillText as ReturnType<typeof vi.fn>).mock.calls;
+      const hasLabelCall = fillTextCalls.some(
+        (call: unknown[]) => call[0] === 'Desk',
+      );
+      expect(hasLabelCall).toBe(true);
+    });
   });
 
   // ---- drawFurniture override mechanism ------------------------------------
