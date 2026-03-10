@@ -305,6 +305,99 @@ describe('Renderer', () => {
 
       expect(ctx.ellipse).toHaveBeenCalled();
     });
+
+    it('displays furniture name instead of type label when name is set', () => {
+      const plan = FloorPlan.create();
+      plan.addFurniture({
+        typeId: 'desk',
+        x: 100,
+        y: 100,
+        rotation: 0,
+        width: 60,
+        height: 30,
+        name: 'My Desk',
+      });
+      const deskType = new FurnitureType({
+        id: 'desk',
+        label: 'Desk',
+        shape: 'rectangle',
+        defaultWidth: 60,
+        defaultHeight: 30,
+      });
+      typeRegistry.set('desk', deskType);
+
+      const state = defaultRenderState();
+      renderer.render(ctx, plan, camera, state, typeRegistry);
+
+      const fillTextCalls = (ctx.fillText as ReturnType<typeof vi.fn>).mock.calls;
+      const hasNameCall = fillTextCalls.some(
+        (call: unknown[]) => call[0] === 'My Desk',
+      );
+      const hasLabelCall = fillTextCalls.some(
+        (call: unknown[]) => call[0] === 'Desk',
+      );
+      expect(hasNameCall).toBe(true);
+      expect(hasLabelCall).toBe(false);
+    });
+
+    it('falls back to type label when name is not set', () => {
+      const plan = FloorPlan.create();
+      plan.addFurniture({
+        typeId: 'desk',
+        x: 100,
+        y: 100,
+        rotation: 0,
+        width: 60,
+        height: 30,
+      });
+      const deskType = new FurnitureType({
+        id: 'desk',
+        label: 'Desk',
+        shape: 'rectangle',
+        defaultWidth: 60,
+        defaultHeight: 30,
+      });
+      typeRegistry.set('desk', deskType);
+
+      const state = defaultRenderState();
+      renderer.render(ctx, plan, camera, state, typeRegistry);
+
+      const fillTextCalls = (ctx.fillText as ReturnType<typeof vi.fn>).mock.calls;
+      const hasLabelCall = fillTextCalls.some(
+        (call: unknown[]) => call[0] === 'Desk',
+      );
+      expect(hasLabelCall).toBe(true);
+    });
+
+    it('falls back to type label when name is empty string', () => {
+      const plan = FloorPlan.create();
+      plan.addFurniture({
+        typeId: 'desk',
+        x: 100,
+        y: 100,
+        rotation: 0,
+        width: 60,
+        height: 30,
+        name: '',
+      });
+      const deskType = new FurnitureType({
+        id: 'desk',
+        label: 'Desk',
+        shape: 'rectangle',
+        defaultWidth: 60,
+        defaultHeight: 30,
+      });
+      typeRegistry.set('desk', deskType);
+
+      const state = defaultRenderState();
+      renderer.render(ctx, plan, camera, state, typeRegistry);
+
+      const fillTextCalls = (ctx.fillText as ReturnType<typeof vi.fn>).mock.calls;
+      const hasLabelCall = fillTextCalls.some(
+        (call: unknown[]) => call[0] === 'Desk',
+      );
+      expect(hasLabelCall).toBe(true);
+    });
   });
 
   // ---- drawFurniture override mechanism ------------------------------------
