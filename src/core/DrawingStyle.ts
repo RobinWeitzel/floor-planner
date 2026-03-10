@@ -230,30 +230,36 @@ function drawDresser(ctx: CanvasRenderingContext2D, hw: number, hh: number): voi
 }
 
 function drawShelfUnit(ctx: CanvasRenderingContext2D, hw: number, hh: number): void {
-  // Outer rectangle — thinner stroke on front (bottom) edge
-  // Draw three sides at normal weight
+  // Four corner posts (small filled rectangles)
+  const postW = hw * 0.08;
+  const postH = hh * 0.15;
+  // Top-left
+  ctx.fillRect(-hw, -hh, postW, postH);
+  // Top-right
+  ctx.fillRect(hw - postW, -hh, postW, postH);
+  // Bottom-left
+  ctx.fillRect(-hw, hh - postH, postW, postH);
+  // Bottom-right
+  ctx.fillRect(hw - postW, hh - postH, postW, postH);
+
+  // Side edges (full weight) connecting posts
   ctx.beginPath();
-  ctx.moveTo(-hw, hh);
-  ctx.lineTo(-hw, -hh);
-  ctx.lineTo(hw, -hh);
-  ctx.lineTo(hw, hh);
+  ctx.moveTo(-hw + postW / 2, -hh);
+  ctx.lineTo(-hw + postW / 2, hh);
+  ctx.moveTo(hw - postW / 2, -hh);
+  ctx.lineTo(hw - postW / 2, hh);
   ctx.stroke();
-  // Front edge thinner
+
+  // Front/back edges (thinner) for open-frame feel
   ctx.save();
   ctx.lineWidth = ctx.lineWidth * 0.5;
   ctx.beginPath();
-  ctx.moveTo(-hw, hh);
-  ctx.lineTo(hw, hh);
+  ctx.moveTo(-hw, -hh + postH / 2);
+  ctx.lineTo(hw, -hh + postH / 2);
+  ctx.moveTo(-hw, hh - postH / 2);
+  ctx.lineTo(hw, hh - postH / 2);
   ctx.stroke();
   ctx.restore();
-  // 3 horizontal shelf lines
-  for (let i = 1; i <= 3; i++) {
-    const y = -hh + ((hh * 2) / 4) * i;
-    ctx.beginPath();
-    ctx.moveTo(-hw, y);
-    ctx.lineTo(hw, y);
-    ctx.stroke();
-  }
 }
 
 // ---- Helpers ---------------------------------------------------------------

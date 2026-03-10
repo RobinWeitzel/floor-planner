@@ -140,6 +140,23 @@ describe('BlueprintStyle.drawFurniture', () => {
     expect(ctx.fill).toHaveBeenCalledTimes(3);
   });
 
+  it('drawShelfUnit renders top-down silhouette with corner posts', () => {
+    const ctx = createMockCtx();
+    const item = new FurnitureItem({
+      id: 's-1', typeId: 'shelf-unit', x: 50, y: 50, rotation: 0, width: 70, height: 30,
+    });
+
+    BlueprintStyle.drawFurniture!(ctx, item, undefined, 35, 15);
+
+    // Should draw 4 corner post rectangles (fillRect calls)
+    expect(ctx.fillRect).toHaveBeenCalledTimes(4);
+    // Should draw connecting edge lines between posts
+    expect(ctx.stroke).toHaveBeenCalled();
+    // Should use thinner line for front/back edges (save/restore pair)
+    expect(ctx.save).toHaveBeenCalled();
+    expect(ctx.restore).toHaveBeenCalled();
+  });
+
   it('handles typeId case-insensitively', () => {
     const ctx = createMockCtx();
     const item = new FurnitureItem({
