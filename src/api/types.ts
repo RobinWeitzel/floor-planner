@@ -46,6 +46,7 @@ export interface FurnitureItemData {
   rotation: number;
   width: number;
   height: number;
+  name?: string;
   selectable?: boolean;
   metadata?: Record<string, unknown>;
 }

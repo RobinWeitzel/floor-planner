@@ -181,6 +181,21 @@ describe('FloorPlan', () => {
       expect(data.y).toBe(50);
       expect(data.width).toBe(40);
     });
+
+    it('plan.updateFurniture preserves name field', () => {
+      const plan = FloorPlan.create();
+      const item = plan.addFurniture(makeFurnitureData({ name: 'My Chair' }));
+      const id = item.toData().id;
+
+      expect(item.toData().name).toBe('My Chair');
+
+      plan.updateFurniture(id, { x: 200 });
+
+      const updated = plan.getFurniture().find(
+        (f) => f.toData().id === id,
+      );
+      expect(updated!.toData().name).toBe('My Chair');
+    });
   });
 
   // ---- Clone -------------------------------------------------------------
