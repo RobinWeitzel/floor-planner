@@ -102,6 +102,28 @@ describe('BlueprintStyle.drawFurniture', () => {
     expect(result).toBe(false);
   });
 
+  it('drawWardrobe renders top-down silhouette with front-edge door split', () => {
+    const ctx = createMockCtx();
+    const item = new FurnitureItem({
+      id: 'w-1', typeId: 'wardrobe', x: 50, y: 50, rotation: 0, width: 60, height: 90,
+    });
+
+    BlueprintStyle.drawFurniture!(ctx, item, undefined, 30, 45);
+
+    // Should draw outer rectangle
+    expect(ctx.strokeRect).toHaveBeenCalledWith(-30, -45, 60, 90);
+    // Should draw a short door-split line at front (bottom) edge, not full height
+    const moveToArgs = (ctx.moveTo as any).mock.calls;
+    // At least one moveTo should be at x=0 (center) near hh (front edge)
+    const hasFrontSplit = moveToArgs.some(
+      (args: number[]) => args[0] === 0 && args[1] > 30
+    );
+    expect(hasFrontSplit).toBe(true);
+    // Should have small handle dots (filled circles via arc+fill)
+    expect(ctx.arc).toHaveBeenCalled();
+    expect(ctx.fill).toHaveBeenCalled();
+  });
+
   it('handles typeId case-insensitively', () => {
     const ctx = createMockCtx();
     const item = new FurnitureItem({

@@ -196,22 +196,23 @@ function drawSink(ctx: CanvasRenderingContext2D, hw: number, hh: number): void {
 // ---- Storage furniture silhouettes -----------------------------------------
 
 function drawWardrobe(ctx: CanvasRenderingContext2D, hw: number, hh: number): void {
-  // Outer rectangle
+  // Outer rectangle (top surface)
   ctx.strokeRect(-hw, -hh, hw * 2, hh * 2);
-  // Vertical center split (double doors)
+  // Door-split notch at front (bottom) edge — short line extending ~12% inward
+  const splitDepth = hh * 0.12;
   ctx.beginPath();
-  ctx.moveTo(0, -hh);
-  ctx.lineTo(0, hh);
+  ctx.moveTo(0, hh);
+  ctx.lineTo(0, hh - splitDepth);
   ctx.stroke();
-  // Handle circles on each door
-  const handleR = Math.min(hw, hh) * 0.06;
-  const handleOffset = hw * 0.15;
+  // Handle dots flanking the split on the front edge
+  const handleR = Math.min(hw, hh) * 0.04;
+  const handleOffset = hw * 0.12;
   ctx.beginPath();
-  ctx.arc(-handleOffset, 0, handleR, 0, Math.PI * 2);
-  ctx.stroke();
+  ctx.arc(-handleOffset, hh - splitDepth * 0.5, handleR, 0, Math.PI * 2);
+  ctx.fill();
   ctx.beginPath();
-  ctx.arc(handleOffset, 0, handleR, 0, Math.PI * 2);
-  ctx.stroke();
+  ctx.arc(handleOffset, hh - splitDepth * 0.5, handleR, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 function drawDresser(ctx: CanvasRenderingContext2D, hw: number, hh: number): void {
