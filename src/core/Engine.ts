@@ -319,6 +319,20 @@ export class Engine {
     this.dirty = true;
   }
 
+  renameFurniture(id: string, name: string | undefined): void {
+    const item = this.plan.getFurniture().find(
+      (f) => f.toData().id === id,
+    );
+    if (!item) {
+      throw new Error(`Furniture item not found: "${id}"`);
+    }
+    const resolvedName = name === '' ? undefined : name;
+    this.plan.updateFurniture(id, { name: resolvedName });
+    this.history.push(this.plan.toData());
+    this.eventBus.emit('change', { plan: this.plan.toData() });
+    this.dirty = true;
+  }
+
   destroy(): void {
     // Stop render loop
     if (this.animFrameId !== null) {
