@@ -477,7 +477,9 @@ export class Engine {
     input.style.boxSizing = 'border-box';
     input.style.zIndex = '1000';
 
-    this.container.style.position = this.container.style.position || 'relative';
+    if (getComputedStyle(this.container).position === 'static') {
+      this.container.style.position = 'relative';
+    }
     this.container.appendChild(input);
     this.renameInput = input;
 
@@ -488,16 +490,12 @@ export class Engine {
       if (!this.renameInput) return;
       const value = input.value.trim();
       const name = value === '' ? undefined : value;
-      this.plan.updateFurniture(furnitureId, { name });
-      this.history.push(this.plan.toData());
-      this.eventBus.emit('change', { plan: this.plan.toData() });
-      this.dirty = true;
       cleanup();
+      this.renameFurniture(furnitureId, name);
     };
 
     const cancel = () => {
       cleanup();
-      this.dirty = true;
     };
 
     const cleanup = () => {
