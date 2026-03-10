@@ -140,6 +140,17 @@ export class FloorPlanner {
     this.engine.flipDoorDirection();
   }
 
+  /**
+   * Set or clear a custom name for a furniture item.
+   * When set, the name replaces the type label on the canvas.
+   * Pass `undefined` or `""` to clear the name and revert to the type label.
+   *
+   * @throws If no furniture item with the given `id` exists.
+   */
+  renameFurniture(id: string, name: string | undefined): void {
+    this.engine.renameFurniture(id, name);
+  }
+
   /** Pan and zoom the viewport to fit all content. */
   zoomToFit(): void {
     this.engine.zoomToFit();
